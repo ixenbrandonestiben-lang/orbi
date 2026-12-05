@@ -165,6 +165,6 @@ function wrapPNGAsICO(pngBuf) {
 
 const png = encodePNG(SIZE, SIZE, pixels);
 const ico = wrapPNGAsICO(png);
-fs.writeFileSync(path.join(OUT_DIR, 'burbujas.png'), png);
-fs.writeFileSync(path.join(OUT_DIR, 'burbujas.ico'), ico);
-console.log('Íconos creados:', path.join(OUT_DIR, 'burbujas.ico'));
+fs.writeFileSync(path.join(OUT_DIR, 'orbi.png'), png);
+fs.writeFileSync(path.join(OUT_DIR, 'orbi.ico'), ico);
+console.log('Íconos creados:', path.join(OUT_DIR, 'orbi.ico'));

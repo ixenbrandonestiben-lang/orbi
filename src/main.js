@@ -20,6 +20,14 @@ if (!gotSingleInstanceLock) {
   });
 }
 
+const APP_NAME = 'Orbi';
+const APP_ID = 'com.orbi.app';
+const LEGACY_APP_DIR = 'burbujas-semaforo';
+
+if (process.platform === 'win32') {
+  app.setAppUserModelId(APP_ID);
+}
+
 const DEFAULT_SETTINGS = {
   alwaysOnTop: true,
   bubbleSize: 'md',      // 'sm' (64px) | 'md' (78px) | 'lg' (96px)
@@ -89,22 +97,47 @@ function saveSettingsToDisk(settings) {
   }
 }
 
+// Copia burbujas y ajustes de la versión anterior (Burbujas Semáforo) para no perder nada
+function migrateLegacyData() {
+  try {
+    const legacyDir = path.join(app.getPath('appData'), LEGACY_APP_DIR);
+    const currentDir = app.getPath('userData');
+    if (!fs.existsSync(legacyDir) || path.resolve(legacyDir) === path.resolve(currentDir)) return;
+
+    fs.mkdirSync(currentDir, { recursive: true });
+    for (const file of ['bubbles.json', 'settings.json']) {
+      const from = path.join(legacyDir, file);
+      const to = path.join(currentDir, file);
+      if (fs.existsSync(from) && !fs.existsSync(to)) {
+        fs.copyFileSync(from, to);
+      }
+    }
+  } catch (err) {
+    console.error('Error migrando datos de la versión anterior:', err);
+  }
+}
+
 function applyAutoStart(enabled) {
   try {
     if (process.platform === 'win32' || process.platform === 'darwin') {
       app.setLoginItemSettings({
         openAtLogin: Boolean(enabled),
+        name: APP_NAME,
         path: process.execPath,
         args: [app.getAppPath()]
       });
     } else if (process.platform === 'linux') {
       const autostartDir = path.join(os.homedir(), '.config', 'autostart');
-      const desktopFile = path.join(autostartDir, 'burbujas-semaforo.desktop');
+      const desktopFile = path.join(autostartDir, 'orbi.desktop');
+      const legacyFile = path.join(autostartDir, `${LEGACY_APP_DIR}.desktop`);
+      if (fs.existsSync(legacyFile)) {
+        fs.unlinkSync(legacyFile);
+      }
       if (enabled) {
         fs.mkdirSync(autostartDir, { recursive: true });
         const content = `[Desktop Entry]
 Type=Application
-Name=Burbujas Semáforo
+Name=${APP_NAME}
 Exec="${process.execPath}" "${app.getAppPath()}"
 Hidden=false
 NoDisplay=false
@@ -174,6 +207,7 @@ function createOverlayWindow() {
     y,
     width,
     height,
+    title: APP_NAME,
     frame: false,
     transparent: true,
     resizable: false,
@@ -241,6 +275,7 @@ ipcMain.on('app:quit', () => {
 });
 
 app.whenReady().then(() => {
+  migrateLegacyData();
   currentSettings = loadSettingsFromDisk();
   applyAutoStart(currentSettings.openAtLogin);
 
