@@ -47,6 +47,31 @@ const trafficDots = Array.from(document.querySelectorAll('.traffic-dot'));
 const btnAdd = document.getElementById('btn-add');
 const btnQuit = document.getElementById('btn-quit');
 
+// Sonido suave de burbuja explotando (Web Audio API, sin archivos externos)
+function playPopSound() {
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(320, ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(760, ctx.currentTime + 0.06);
+    osc.frequency.exponentialRampToValueAtTime(140, ctx.currentTime + 0.13);
+
+    gain.gain.setValueAtTime(0.28, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.14);
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.15);
+  } catch (_err) {
+    // Ignorar si el sistema bloquea audio
+  }
+}
+
 function persistBubbles() {
   if (window.bubbleAPI) {
     window.bubbleAPI.saveBubbles(bubbles);
@@ -82,6 +107,40 @@ function clampPosition(x, y) {
     x: Math.min(Math.max(10, x), maxX),
     y: Math.min(Math.max(10, y), maxY)
   };
+}
+
+function createPopParticles(centerX, centerY, colorKey) {
+  const hex = (COLOR_META[colorKey] || COLOR_META.green).hex;
+
+  // Onda expansiva
+  const ring = document.createElement('div');
+  ring.className = 'pop-ring';
+  ring.style.left = `${centerX}px`;
+  ring.style.top = `${centerY}px`;
+  ring.style.color = hex;
+  popLayer.appendChild(ring);
+  setTimeout(() => ring.remove(), 500);
+
+  // Gotitas / chispas de explosión
+  const count = 14;
+  for (let i = 0; i < count; i++) {
+    const droplet = document.createElement('div');
+    droplet.className = 'pop-droplet';
+    const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.35;
+    const distance = 65 + Math.random() * 55;
+    const size = 7 + Math.random() * 9;
+
+    droplet.style.left = `${centerX}px`;
+    droplet.style.top = `${centerY}px`;
+    droplet.style.width = `${size}px`;
+    droplet.style.height = `${size}px`;
+    droplet.style.background = i % 3 === 0 ? '#ffffff' : hex;
+    droplet.style.setProperty('--dx', `${Math.cos(angle) * distance}px`);
+    droplet.style.setProperty('--dy', `${Math.sin(angle) * distance}px`);
+
+    popLayer.appendChild(droplet);
+    setTimeout(() => droplet.remove(), 600);
+  }
 }
 
 function positionMiniPanel(bubble) {
@@ -146,6 +205,28 @@ function closeMiniPanel() {
     window.bubbleAPI.setInteractiveLock(false);
   }
   syncHitRegions();
+}
+
+function popBubble(bubbleId) {
+  const bubble = bubbles.find((b) => b.id === bubbleId);
+  const el = document.querySelector(`.bubble[data-id="${bubbleId}"]`);
+  if (!bubble || !el) return;
+
+  closeMiniPanel();
+  playPopSound();
+
+  const rect = el.getBoundingClientRect();
+  const centerX = rect.left + rect.width / 2;
+  const centerY = rect.top + rect.height / 2;
+
+  el.classList.add('popping');
+  createPopParticles(centerX, centerY, bubble.color);
+
+  setTimeout(() => {
+    bubbles = bubbles.filter((b) => b.id !== bubbleId);
+    persistBubbles();
+    renderBubbles();
+  }, 270);
 }
 
 function renderBubbles() {
