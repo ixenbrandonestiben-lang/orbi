@@ -42,3 +42,14 @@ function saveBubblesToDisk(bubbles) {
   }
 }
 
+function setMouseIgnore(ignore) {
+  if (!overlayWindow || overlayWindow.isDestroyed()) return;
+  if (isIgnoringMouse === ignore) return;
+  isIgnoringMouse = ignore;
+  if (ignore) {
+    overlayWindow.setIgnoreMouseEvents(true, { forward: true });
+  } else {
+    overlayWindow.setIgnoreMouseEvents(false);
+  }
+}
+
