@@ -53,3 +53,26 @@ function setMouseIgnore(ignore) {
   }
 }
 
+function startHitTestingLoop() {
+  if (pollTimer) clearInterval(pollTimer);
+  pollTimer = setInterval(() => {
+    if (!overlayWindow || overlayWindow.isDestroyed() || !overlayWindow.isVisible()) return;
+
+    if (interactiveLock) {
+      setMouseIgnore(false);
+      return;
+    }
+
+    const cursor = screen.getCursorScreenPoint();
+    const bounds = overlayWindow.getBounds();
+    const relX = cursor.x - bounds.x;
+    const relY = cursor.y - bounds.y;
+
+    const insideAny = hitRegions.some(
+      (r) => relX >= r.left && relX <= r.right && relY >= r.top && relY <= r.bottom
+    );
+
+    setMouseIgnore(!insideAny);
+  }, 45);
+}
+
