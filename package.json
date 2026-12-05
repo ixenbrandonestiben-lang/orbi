@@ -1,0 +1,12 @@
+{
+  "name": "burbujas-semaforo",
+  "version": "0.1.0",
+  "description": "Burbujas flotantes de escritorio con colores de semáforo para tareas y frases de motivación",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "devDependencies": {
+    "electron": "^35.0.0"
+  }
+}
