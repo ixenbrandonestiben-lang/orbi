@@ -1,0 +1,170 @@
+const { app, BrowserWindow, ipcMain, screen, globalShortcut } = require('electron');
+const path = require('path');
+const fs = require('fs');
+
+// Mejor soporte de transparencia en Linux
+if (process.platform === 'linux') {
+  app.commandLine.appendSwitch('enable-transparent-visuals');
+}
+
+let overlayWindow = null;
+let hitRegions = [];
+let interactiveLock = false;
+let isIgnoringMouse = true;
+let pollTimer = null;
+
+function getDataFilePath() {
+  return path.join(app.getPath('userData'), 'bubbles.json');
+}
+
+function loadBubblesFromDisk() {
+  try {
+    const filePath = getDataFilePath();
+    if (fs.existsSync(filePath)) {
+      const raw = fs.readFileSync(filePath, 'utf-8');
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) return parsed;
+    }
+  } catch (err) {
+    console.error('Error cargando burbujas:', err);
+  }
+  return null;
+}
+
+function saveBubblesToDisk(bubbles) {
+  try {
+    const filePath = getDataFilePath();
+    fs.writeFileSync(filePath, JSON.stringify(bubbles, null, 2), 'utf-8');
+    return true;
+  } catch (err) {
+    console.error('Error guardando burbujas:', err);
+    return false;
+  }
+}
+
+function setMouseIgnore(ignore) {
+  if (!overlayWindow || overlayWindow.isDestroyed()) return;
+  if (isIgnoringMouse === ignore) return;
+  isIgnoringMouse = ignore;
+  if (ignore) {
+    overlayWindow.setIgnoreMouseEvents(true, { forward: true });
+  } else {
+    overlayWindow.setIgnoreMouseEvents(false);
+  }
+}
+
+function startHitTestingLoop() {
+  if (pollTimer) clearInterval(pollTimer);
+  pollTimer = setInterval(() => {
+    if (!overlayWindow || overlayWindow.isDestroyed() || !overlayWindow.isVisible()) return;
+
+    if (interactiveLock) {
+      setMouseIgnore(false);
+      return;
+    }
+
+    const cursor = screen.getCursorScreenPoint();
+    const bounds = overlayWindow.getBounds();
+    const relX = cursor.x - bounds.x;
+    const relY = cursor.y - bounds.y;
+
+    const insideAny = hitRegions.some(
+      (r) => relX >= r.left && relX <= r.right && relY >= r.top && relY <= r.bottom
+    );
+
+    setMouseIgnore(!insideAny);
+  }, 45);
+}
+
+function createOverlayWindow() {
+  const primaryDisplay = screen.getPrimaryDisplay();
+  const { x, y, width, height } = primaryDisplay.workArea;
+
+  overlayWindow = new BrowserWindow({
+    x,
+    y,
+    width,
+    height,
+    frame: false,
+    transparent: true,
+    resizable: false,
+    movable: false,
+    skipTaskbar: false,
+    alwaysOnTop: true,
+    hasShadow: false,
+    focusable: true,
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false
+    }
+  });
+
+  overlayWindow.setAlwaysOnTop(true, 'screen-saver');
+  overlayWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+  overlayWindow.loadFile(path.join(__dirname, 'index.html'));
+
+  // Empezar dejando pasar clics en áreas vacías
+  overlayWindow.setIgnoreMouseEvents(true, { forward: true });
+  isIgnoringMouse = true;
+
+  startHitTestingLoop();
+
+  overlayWindow.on('closed', () => {
+    if (pollTimer) clearInterval(pollTimer);
+    overlayWindow = null;
+  });
+}
+
+// IPC handlers
+ipcMain.handle('bubbles:load', () => {
+  return loadBubblesFromDisk();
+});
+
+ipcMain.handle('bubbles:save', (_event, bubbles) => {
+  return saveBubblesToDisk(bubbles);
+});
+
+ipcMain.on('overlay:update-hit-regions', (_event, regions) => {
+  if (Array.isArray(regions)) {
+    hitRegions = regions;
+  }
+});
+
+ipcMain.on('overlay:set-interactive-lock', (_event, locked) => {
+  interactiveLock = Boolean(locked);
+  if (interactiveLock) {
+    setMouseIgnore(false);
+  }
+});
+
+ipcMain.on('app:quit', () => {
+  app.quit();
+});
+
+app.whenReady().then(() => {
+  // Pequeña espera en Linux para que el compositor inicialice visuales transparentes
+  const delay = process.platform === 'linux' ? 200 : 0;
+  setTimeout(() => {
+    createOverlayWindow();
+
+    // Atajo global para mostrar/ocultar todas las burbujas
+    globalShortcut.register('CommandOrControl+Shift+B', () => {
+      if (!overlayWindow || overlayWindow.isDestroyed()) return;
+      if (overlayWindow.isVisible()) {
+        overlayWindow.hide();
+      } else {
+        overlayWindow.show();
+      }
+    });
+  }, delay);
+});
+
+app.on('will-quit', () => {
+  globalShortcut.unregisterAll();
+  if (pollTimer) clearInterval(pollTimer);
+});
+
+app.on('window-all-closed', () => {
+  app.quit();
+});
