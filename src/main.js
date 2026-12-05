@@ -1,6 +1,7 @@
 const { app, BrowserWindow, ipcMain, screen, globalShortcut } = require('electron');
 const path = require('path');
 const fs = require('fs');
+const os = require('os');
 
 // Mejor soporte de transparencia en Linux
 if (process.platform === 'linux') {
@@ -85,6 +86,37 @@ function saveSettingsToDisk(settings) {
   } catch (err) {
     console.error('Error guardando ajustes:', err);
     return false;
+  }
+}
+
+function applyAutoStart(enabled) {
+  try {
+    if (process.platform === 'win32' || process.platform === 'darwin') {
+      app.setLoginItemSettings({
+        openAtLogin: Boolean(enabled),
+        path: process.execPath,
+        args: [app.getAppPath()]
+      });
+    } else if (process.platform === 'linux') {
+      const autostartDir = path.join(os.homedir(), '.config', 'autostart');
+      const desktopFile = path.join(autostartDir, 'burbujas-semaforo.desktop');
+      if (enabled) {
+        fs.mkdirSync(autostartDir, { recursive: true });
+        const content = `[Desktop Entry]
+Type=Application
+Name=Burbujas Semáforo
+Exec="${process.execPath}" "${app.getAppPath()}"
+Hidden=false
+NoDisplay=false
+X-GNOME-Autostart-enabled=true
+`;
+        fs.writeFileSync(desktopFile, content, 'utf-8');
+      } else if (fs.existsSync(desktopFile)) {
+        fs.unlinkSync(desktopFile);
+      }
+    }
+  } catch (err) {
+    console.error('Error configurando inicio automático:', err);
   }
 }
 
