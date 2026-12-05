@@ -461,12 +461,13 @@ toggleAutostart.addEventListener('change', () => {
 
 settingsClose.addEventListener('click', closeSettingsPanel);
 
-// Crear nueva burbuja
+// Controles del dock
 btnAdd.addEventListener('click', () => {
-  const offset = (bubbles.length * 28) % 180;
+  const size = currentBubblePx();
+  const offset = (bubbles.length * 24) % 160;
   const pos = clampPosition(
-    Math.round(window.innerWidth / 2 - 56 + offset - 60),
-    Math.round(window.innerHeight / 2 - 56 + offset - 60)
+    Math.round(window.innerWidth / 2 - size / 2 + offset - 50),
+    Math.round(window.innerHeight / 2 - size / 2 + offset - 50)
   );
 
   const newBubble = {
@@ -486,10 +487,20 @@ btnAdd.addEventListener('click', () => {
   panelTitle.select();
 });
 
-btnQuit.addEventListener('click', () => {
-  if (window.bubbleAPI) {
-    window.bubbleAPI.quitApp();
+btnLayer.addEventListener('click', () => {
+  updateSettings({ alwaysOnTop: !settings.alwaysOnTop });
+});
+
+btnSettings.addEventListener('click', () => {
+  if (settingsPanel.classList.contains('hidden')) {
+    openSettingsPanel();
+  } else {
+    closeSettingsPanel();
   }
+});
+
+btnQuit.addEventListener('click', () => {
+  if (window.bubbleAPI) window.bubbleAPI.quitApp();
 });
 
 // Cerrar minipestaña con Escape
