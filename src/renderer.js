@@ -74,6 +74,70 @@ function syncHitRegions() {
   window.bubbleAPI.updateHitRegions(regions);
 }
 
+function positionMiniPanel(bubble) {
+  const panelW = 290;
+  const panelH = 295;
+  const bubbleSize = 112;
+  const gap = 14;
+
+  let left = bubble.x + bubbleSize + gap;
+  if (left + panelW > window.innerWidth - 16) {
+    left = bubble.x - panelW - gap;
+  }
+  left = Math.max(16, Math.min(left, window.innerWidth - panelW - 16));
+
+  let top = bubble.y - 20;
+  if (top + panelH > window.innerHeight - 16) {
+    top = window.innerHeight - panelH - 16;
+  }
+  top = Math.max(16, top);
+
+  miniPanel.style.left = `${left}px`;
+  miniPanel.style.top = `${top}px`;
+}
+
+function updatePanelUI(bubble) {
+  const meta = COLOR_META[bubble.color] || COLOR_META.green;
+  panelTitle.value = bubble.title;
+  panelDetails.value = bubble.details;
+  panelBadge.textContent = meta.label;
+  panelBadge.className = `panel-badge ${bubble.color}`;
+
+  trafficDots.forEach((dot) => {
+    dot.classList.toggle('selected', dot.dataset.color === bubble.color);
+  });
+}
+
+function openMiniPanel(bubbleId) {
+  const bubble = bubbles.find((b) => b.id === bubbleId);
+  if (!bubble) return;
+
+  activeBubbleId = bubbleId;
+  updatePanelUI(bubble);
+  positionMiniPanel(bubble);
+  miniPanel.classList.remove('hidden');
+
+  document.querySelectorAll('.bubble').forEach((el) => {
+    el.classList.toggle('active', el.dataset.id === bubbleId);
+  });
+
+  if (window.bubbleAPI) {
+    window.bubbleAPI.setInteractiveLock(true);
+  }
+  syncHitRegions();
+}
+
+function closeMiniPanel() {
+  activeBubbleId = null;
+  miniPanel.classList.add('hidden');
+  document.querySelectorAll('.bubble.active').forEach((el) => el.classList.remove('active'));
+
+  if (window.bubbleAPI) {
+    window.bubbleAPI.setInteractiveLock(false);
+  }
+  syncHitRegions();
+}
+
 function renderBubbles() {
   bubblesLayer.innerHTML = '';
 
@@ -115,6 +179,55 @@ function renderBubbles() {
 
   syncHitRegions();
 }
+
+// Edición en vivo dentro de la minipestaña
+panelTitle.addEventListener('input', () => {
+  const bubble = bubbles.find((b) => b.id === activeBubbleId);
+  if (!bubble) return;
+  bubble.title = panelTitle.value;
+  const el = document.querySelector(`.bubble[data-id="${bubble.id}"] .bubble-title`);
+  if (el) el.textContent = bubble.title || 'Sin título';
+  persistBubbles();
+});
+
+panelDetails.addEventListener('input', () => {
+  const bubble = bubbles.find((b) => b.id === activeBubbleId);
+  if (!bubble) return;
+  bubble.details = panelDetails.value;
+  persistBubbles();
+});
+
+trafficDots.forEach((dot) => {
+  dot.addEventListener('click', () => {
+    const bubble = bubbles.find((b) => b.id === activeBubbleId);
+    if (!bubble) return;
+    bubble.color = dot.dataset.color;
+    updatePanelUI(bubble);
+    const el = document.querySelector(`.bubble[data-id="${bubble.id}"]`);
+    if (el) {
+      el.classList.remove('red', 'yellow', 'green');
+      el.classList.add(bubble.color);
+    }
+    persistBubbles();
+  });
+});
+
+panelClose.addEventListener('click', closeMiniPanel);
+
+panelFinish.addEventListener('click', () => {
+  if (activeBubbleId) {
+    popBubble(activeBubbleId);
+  }
+});
+
+// Cerrar minipestaña con Escape
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && activeBubbleId) {
+    closeMiniPanel();
+  }
+});
+
+window.addEventListener('resize', syncHitRegions);
 
 // Inicializar
 async function init() {
