@@ -7,6 +7,18 @@ if (process.platform === 'linux') {
   app.commandLine.appendSwitch('enable-transparent-visuals');
 }
 
+// Evitar instancias duplicadas al hacer doble clic en el ícono
+const gotSingleInstanceLock = app.requestSingleInstanceLock();
+if (!gotSingleInstanceLock) {
+  app.quit();
+} else {
+  app.on('second-instance', () => {
+    if (overlayWindow && !overlayWindow.isDestroyed()) {
+      overlayWindow.show();
+    }
+  });
+}
+
 let overlayWindow = null;
 let hitRegions = [];
 let interactiveLock = false;
