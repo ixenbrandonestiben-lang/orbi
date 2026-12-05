@@ -105,6 +105,46 @@ function persistBubbles() {
   }
 }
 
+function applySettingsToUI() {
+  document.body.classList.remove('size-sm', 'size-md', 'size-lg');
+  document.body.classList.add(`size-${settings.bubbleSize || 'md'}`);
+
+  const alpha = Number(settings.glassOpacity ?? 0.42);
+  document.documentElement.style.setProperty('--glass-alpha', String(alpha));
+
+  const pct = Math.round(alpha * 100);
+  opacitySlider.value = String(pct);
+  opacityValue.textContent = `${pct}%`;
+
+  sizeButtons.forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.size === settings.bubbleSize);
+  });
+
+  toggleOnTop.checked = Boolean(settings.alwaysOnTop);
+  toggleAutostart.checked = Boolean(settings.openAtLogin);
+
+  btnLayer.classList.toggle('active', Boolean(settings.alwaysOnTop));
+  btnLayer.textContent = settings.alwaysOnTop ? '📌' : '🪟';
+  btnLayer.title = settings.alwaysOnTop
+    ? 'Modo: Siempre encima de tus ventanas (clic para enviar detrás)'
+    : 'Modo: Detrás de tus ventanas (clic para fijar siempre encima)';
+
+  syncHitRegions();
+}
+
+async function updateSettings(partial) {
+  settings = { ...settings, ...partial };
+  applySettingsToUI();
+  if (window.bubbleAPI) {
+    settings = await window.bubbleAPI.updateSettings(partial);
+    applySettingsToUI();
+  }
+}
+
+function hasOpenPopover() {
+  return !miniPanel.classList.contains('hidden') || !settingsPanel.classList.contains('hidden');
+}
+
 function syncHitRegions() {
   if (!window.bubbleAPI) return;
   const elements = document.querySelectorAll('[data-interactive="true"]');
