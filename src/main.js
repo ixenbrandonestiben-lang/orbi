@@ -120,6 +120,17 @@ X-GNOME-Autostart-enabled=true
   }
 }
 
+function applyWindowLayer(alwaysOnTop) {
+  if (!overlayWindow || overlayWindow.isDestroyed()) return;
+  if (alwaysOnTop) {
+    overlayWindow.setAlwaysOnTop(true, 'screen-saver');
+    overlayWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+  } else {
+    overlayWindow.setAlwaysOnTop(false);
+    overlayWindow.blur();
+  }
+}
+
 function setMouseIgnore(ignore) {
   if (!overlayWindow || overlayWindow.isDestroyed()) return;
   if (isIgnoringMouse === ignore) return;
@@ -168,7 +179,7 @@ function createOverlayWindow() {
     resizable: false,
     movable: false,
     skipTaskbar: false,
-    alwaysOnTop: true,
+    alwaysOnTop: currentSettings.alwaysOnTop,
     hasShadow: false,
     focusable: true,
     webPreferences: {
@@ -178,11 +189,9 @@ function createOverlayWindow() {
     }
   });
 
-  overlayWindow.setAlwaysOnTop(true, 'screen-saver');
-  overlayWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+  applyWindowLayer(currentSettings.alwaysOnTop);
   overlayWindow.loadFile(path.join(__dirname, 'index.html'));
 
-  // Empezar dejando pasar clics en áreas vacías
   overlayWindow.setIgnoreMouseEvents(true, { forward: true });
   isIgnoringMouse = true;
 
@@ -232,12 +241,14 @@ ipcMain.on('app:quit', () => {
 });
 
 app.whenReady().then(() => {
-  // Pequeña espera en Linux para que el compositor inicialice visuales transparentes
+  currentSettings = loadSettingsFromDisk();
+  applyAutoStart(currentSettings.openAtLogin);
+
   const delay = process.platform === 'linux' ? 200 : 0;
   setTimeout(() => {
     createOverlayWindow();
 
-    // Atajo global para mostrar/ocultar todas las burbujas
+    // Atajo global: mostrar/ocultar burbujas
     globalShortcut.register('CommandOrControl+Shift+B', () => {
       if (!overlayWindow || overlayWindow.isDestroyed()) return;
       if (overlayWindow.isVisible()) {
@@ -245,6 +256,15 @@ app.whenReady().then(() => {
       } else {
         overlayWindow.show();
       }
+    });
+
+    // Atajo global: alternar siempre encima / detrás de ventanas
+    globalShortcut.register('CommandOrControl+Shift+P', () => {
+      if (!overlayWindow || overlayWindow.isDestroyed()) return;
+      currentSettings.alwaysOnTop = !currentSettings.alwaysOnTop;
+      saveSettingsToDisk(currentSettings);
+      applyWindowLayer(currentSettings.alwaysOnTop);
+      overlayWindow.webContents.send('settings:changed', currentSettings);
     });
   }, delay);
 });
