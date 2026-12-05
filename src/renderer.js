@@ -443,6 +443,28 @@ panelFinish.addEventListener('click', () => {
   }
 });
 
+// Ajustes
+sizeButtons.forEach((btn) => {
+  btn.addEventListener('click', () => {
+    updateSettings({ bubbleSize: btn.dataset.size });
+  });
+});
+
+opacitySlider.addEventListener('input', () => {
+  const alpha = Number(opacitySlider.value) / 100;
+  updateSettings({ glassOpacity: alpha });
+});
+
+toggleOnTop.addEventListener('change', () => {
+  updateSettings({ alwaysOnTop: toggleOnTop.checked });
+});
+
+toggleAutostart.addEventListener('change', () => {
+  updateSettings({ openAtLogin: toggleAutostart.checked });
+});
+
+settingsClose.addEventListener('click', closeSettingsPanel);
+
 // Crear nueva burbuja
 btnAdd.addEventListener('click', () => {
   const offset = (bubbles.length * 28) % 180;
