@@ -13,3 +13,32 @@ let interactiveLock = false;
 let isIgnoringMouse = true;
 let pollTimer = null;
 
+function getDataFilePath() {
+  return path.join(app.getPath('userData'), 'bubbles.json');
+}
+
+function loadBubblesFromDisk() {
+  try {
+    const filePath = getDataFilePath();
+    if (fs.existsSync(filePath)) {
+      const raw = fs.readFileSync(filePath, 'utf-8');
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) return parsed;
+    }
+  } catch (err) {
+    console.error('Error cargando burbujas:', err);
+  }
+  return null;
+}
+
+function saveBubblesToDisk(bubbles) {
+  try {
+    const filePath = getDataFilePath();
+    fs.writeFileSync(filePath, JSON.stringify(bubbles, null, 2), 'utf-8');
+    return true;
+  } catch (err) {
+    console.error('Error guardando burbujas:', err);
+    return false;
+  }
+}
+
