@@ -241,12 +241,14 @@ ipcMain.on('app:quit', () => {
 });
 
 app.whenReady().then(() => {
-  // Pequeña espera en Linux para que el compositor inicialice visuales transparentes
+  currentSettings = loadSettingsFromDisk();
+  applyAutoStart(currentSettings.openAtLogin);
+
   const delay = process.platform === 'linux' ? 200 : 0;
   setTimeout(() => {
     createOverlayWindow();
 
-    // Atajo global para mostrar/ocultar todas las burbujas
+    // Atajo global: mostrar/ocultar burbujas
     globalShortcut.register('CommandOrControl+Shift+B', () => {
       if (!overlayWindow || overlayWindow.isDestroyed()) return;
       if (overlayWindow.isVisible()) {
@@ -254,6 +256,15 @@ app.whenReady().then(() => {
       } else {
         overlayWindow.show();
       }
+    });
+
+    // Atajo global: alternar siempre encima / detrás de ventanas
+    globalShortcut.register('CommandOrControl+Shift+P', () => {
+      if (!overlayWindow || overlayWindow.isDestroyed()) return;
+      currentSettings.alwaysOnTop = !currentSettings.alwaysOnTop;
+      saveSettingsToDisk(currentSettings);
+      applyWindowLayer(currentSettings.alwaysOnTop);
+      overlayWindow.webContents.send('settings:changed', currentSettings);
     });
   }, delay);
 });
