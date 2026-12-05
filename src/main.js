@@ -182,6 +182,7 @@ function createOverlayWindow() {
     y,
     width,
     height,
+    title: APP_NAME,
     frame: false,
     transparent: true,
     resizable: false,
