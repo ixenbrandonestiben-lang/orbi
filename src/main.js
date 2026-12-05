@@ -102,17 +102,22 @@ function applyAutoStart(enabled) {
     if (process.platform === 'win32' || process.platform === 'darwin') {
       app.setLoginItemSettings({
         openAtLogin: Boolean(enabled),
+        name: APP_NAME,
         path: process.execPath,
         args: [app.getAppPath()]
       });
     } else if (process.platform === 'linux') {
       const autostartDir = path.join(os.homedir(), '.config', 'autostart');
-      const desktopFile = path.join(autostartDir, 'burbujas-semaforo.desktop');
+      const desktopFile = path.join(autostartDir, 'orbi.desktop');
+      const legacyFile = path.join(autostartDir, `${LEGACY_APP_DIR}.desktop`);
+      if (fs.existsSync(legacyFile)) {
+        fs.unlinkSync(legacyFile);
+      }
       if (enabled) {
         fs.mkdirSync(autostartDir, { recursive: true });
         const content = `[Desktop Entry]
 Type=Application
-Name=Burbujas Semáforo
+Name=${APP_NAME}
 Exec="${process.execPath}" "${app.getAppPath()}"
 Hidden=false
 NoDisplay=false
