@@ -97,6 +97,26 @@ function saveSettingsToDisk(settings) {
   }
 }
 
+// Copia burbujas y ajustes de la versión anterior (Burbujas Semáforo) para no perder nada
+function migrateLegacyData() {
+  try {
+    const legacyDir = path.join(app.getPath('appData'), LEGACY_APP_DIR);
+    const currentDir = app.getPath('userData');
+    if (!fs.existsSync(legacyDir) || path.resolve(legacyDir) === path.resolve(currentDir)) return;
+
+    fs.mkdirSync(currentDir, { recursive: true });
+    for (const file of ['bubbles.json', 'settings.json']) {
+      const from = path.join(legacyDir, file);
+      const to = path.join(currentDir, file);
+      if (fs.existsSync(from) && !fs.existsSync(to)) {
+        fs.copyFileSync(from, to);
+      }
+    }
+  } catch (err) {
+    console.error('Error migrando datos de la versión anterior:', err);
+  }
+}
+
 function applyAutoStart(enabled) {
   try {
     if (process.platform === 'win32' || process.platform === 'darwin') {
@@ -255,6 +275,7 @@ ipcMain.on('app:quit', () => {
 });
 
 app.whenReady().then(() => {
+  migrateLegacyData();
   currentSettings = loadSettingsFromDisk();
   applyAutoStart(currentSettings.openAtLogin);
 
