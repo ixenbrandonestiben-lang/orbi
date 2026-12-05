@@ -4,6 +4,12 @@ const COLOR_META = {
   green: { label: 'Tranquilo / Motivación', hex: '#10b981' }
 };
 
+const SIZE_PX = {
+  sm: 64,
+  md: 78,
+  lg: 96
+};
+
 const DEFAULT_BUBBLES = [
   {
     id: 'demo-1',
@@ -32,6 +38,12 @@ const DEFAULT_BUBBLES = [
 ];
 
 let bubbles = [];
+let settings = {
+  alwaysOnTop: true,
+  bubbleSize: 'md',
+  glassOpacity: 0.42,
+  openAtLogin: true
+};
 let activeBubbleId = null;
 let dragState = null;
 
@@ -44,8 +56,23 @@ const panelBadge = document.getElementById('panel-badge');
 const panelClose = document.getElementById('panel-close');
 const panelFinish = document.getElementById('panel-finish');
 const trafficDots = Array.from(document.querySelectorAll('.traffic-dot'));
+
+const settingsPanel = document.getElementById('settings-panel');
+const settingsClose = document.getElementById('settings-close');
+const sizeButtons = Array.from(document.querySelectorAll('#size-picker .seg-btn'));
+const opacitySlider = document.getElementById('opacity-slider');
+const opacityValue = document.getElementById('opacity-value');
+const toggleOnTop = document.getElementById('toggle-ontop');
+const toggleAutostart = document.getElementById('toggle-autostart');
+
 const btnAdd = document.getElementById('btn-add');
+const btnLayer = document.getElementById('btn-layer');
+const btnSettings = document.getElementById('btn-settings');
 const btnQuit = document.getElementById('btn-quit');
+
+function currentBubblePx() {
+  return SIZE_PX[settings.bubbleSize] || SIZE_PX.md;
+}
 
 // Sonido suave de burbuja explotando (Web Audio API, sin archivos externos)
 function playPopSound() {
