@@ -1,3 +1,9 @@
+:root {
+  --bubble-size: 78px;
+  --bubble-font: 11px;
+  --glass-alpha: 0.42;
+}
+
 * {
   box-sizing: border-box;
   margin: 0;
@@ -11,6 +17,21 @@ html, body {
   height: 100vh;
   overflow: hidden;
   background: transparent;
+}
+
+body.size-sm {
+  --bubble-size: 64px;
+  --bubble-font: 10px;
+}
+
+body.size-md {
+  --bubble-size: 78px;
+  --bubble-font: 11px;
+}
+
+body.size-lg {
+  --bubble-size: 96px;
+  --bubble-font: 12.5px;
 }
 
 #bubbles-layer,
