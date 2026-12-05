@@ -4,34 +4,46 @@ const COLOR_META = {
   green: { label: 'Tranquilo / Motivación', hex: '#10b981' }
 };
 
+const SIZE_PX = {
+  sm: 64,
+  md: 78,
+  lg: 96
+};
+
 const DEFAULT_BUBBLES = [
   {
     id: 'demo-1',
     title: 'Tarea Urgente',
-    details: 'Esta es una burbuja roja para tareas críticas o de alta complejidad. ¡Haz clic en Finalizado para verla explotar!',
+    details: 'Burbuja roja para tareas críticas o de alta complejidad. ¡Haz clic en Finalizado para verla explotar!',
     color: 'red',
-    x: 80,
-    y: 90
+    x: 60,
+    y: 70
   },
   {
     id: 'demo-2',
     title: 'Revisar pendientes',
-    details: 'Burbuja amarilla para cosas importantes que debes hacer hoy. Puedes arrastrarme a cualquier rincón de tu pantalla.',
+    details: 'Burbuja amarilla para cosas importantes de hoy. Ahora es translúcida tipo glass y más compacta.',
     color: 'yellow',
-    x: 220,
-    y: 120
+    x: 160,
+    y: 95
   },
   {
     id: 'demo-3',
     title: '¡Tú puedes!',
     details: 'Paso a paso se construyen las grandes ideas. Usa el verde para frases de motivación o tareas tranquilas.',
     color: 'green',
-    x: 150,
-    y: 250
+    x: 110,
+    y: 190
   }
 ];
 
 let bubbles = [];
+let settings = {
+  alwaysOnTop: true,
+  bubbleSize: 'md',
+  glassOpacity: 0.42,
+  openAtLogin: true
+};
 let activeBubbleId = null;
 let dragState = null;
 
@@ -44,10 +56,24 @@ const panelBadge = document.getElementById('panel-badge');
 const panelClose = document.getElementById('panel-close');
 const panelFinish = document.getElementById('panel-finish');
 const trafficDots = Array.from(document.querySelectorAll('.traffic-dot'));
+
+const settingsPanel = document.getElementById('settings-panel');
+const settingsClose = document.getElementById('settings-close');
+const sizeButtons = Array.from(document.querySelectorAll('#size-picker .seg-btn'));
+const opacitySlider = document.getElementById('opacity-slider');
+const opacityValue = document.getElementById('opacity-value');
+const toggleOnTop = document.getElementById('toggle-ontop');
+const toggleAutostart = document.getElementById('toggle-autostart');
+
 const btnAdd = document.getElementById('btn-add');
+const btnLayer = document.getElementById('btn-layer');
+const btnSettings = document.getElementById('btn-settings');
 const btnQuit = document.getElementById('btn-quit');
 
-// Sonido suave de burbuja explotando (Web Audio API, sin archivos externos)
+function currentBubblePx() {
+  return SIZE_PX[settings.bubbleSize] || SIZE_PX.md;
+}
+
 function playPopSound() {
   try {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -60,7 +86,7 @@ function playPopSound() {
     osc.frequency.exponentialRampToValueAtTime(760, ctx.currentTime + 0.06);
     osc.frequency.exponentialRampToValueAtTime(140, ctx.currentTime + 0.13);
 
-    gain.gain.setValueAtTime(0.28, ctx.currentTime);
+    gain.gain.setValueAtTime(0.25, ctx.currentTime);
     gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.14);
 
     osc.connect(gain);
@@ -68,7 +94,7 @@ function playPopSound() {
     osc.start();
     osc.stop(ctx.currentTime + 0.15);
   } catch (_err) {
-    // Ignorar si el sistema bloquea audio
+    // Ignorar si el audio no está disponible
   }
 }
 
@@ -76,6 +102,46 @@ function persistBubbles() {
   if (window.bubbleAPI) {
     window.bubbleAPI.saveBubbles(bubbles);
   }
+}
+
+function applySettingsToUI() {
+  document.body.classList.remove('size-sm', 'size-md', 'size-lg');
+  document.body.classList.add(`size-${settings.bubbleSize || 'md'}`);
+
+  const alpha = Number(settings.glassOpacity ?? 0.42);
+  document.documentElement.style.setProperty('--glass-alpha', String(alpha));
+
+  const pct = Math.round(alpha * 100);
+  opacitySlider.value = String(pct);
+  opacityValue.textContent = `${pct}%`;
+
+  sizeButtons.forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.size === settings.bubbleSize);
+  });
+
+  toggleOnTop.checked = Boolean(settings.alwaysOnTop);
+  toggleAutostart.checked = Boolean(settings.openAtLogin);
+
+  btnLayer.classList.toggle('active', Boolean(settings.alwaysOnTop));
+  btnLayer.textContent = settings.alwaysOnTop ? '📌' : '🪟';
+  btnLayer.title = settings.alwaysOnTop
+    ? 'Modo: Siempre encima de tus ventanas (clic para enviar detrás)'
+    : 'Modo: Detrás de tus ventanas (clic para fijar siempre encima)';
+
+  syncHitRegions();
+}
+
+async function updateSettings(partial) {
+  settings = { ...settings, ...partial };
+  applySettingsToUI();
+  if (window.bubbleAPI) {
+    settings = await window.bubbleAPI.updateSettings(partial);
+    applySettingsToUI();
+  }
+}
+
+function hasOpenPopover() {
+  return !miniPanel.classList.contains('hidden') || !settingsPanel.classList.contains('hidden');
 }
 
 function syncHitRegions() {
@@ -181,6 +247,7 @@ function openMiniPanel(bubbleId) {
   const bubble = bubbles.find((b) => b.id === bubbleId);
   if (!bubble) return;
 
+  closeSettingsPanel();
   activeBubbleId = bubbleId;
   updatePanelUI(bubble);
   positionMiniPanel(bubble);
@@ -201,7 +268,24 @@ function closeMiniPanel() {
   miniPanel.classList.add('hidden');
   document.querySelectorAll('.bubble.active').forEach((el) => el.classList.remove('active'));
 
+  if (!hasOpenPopover() && window.bubbleAPI) {
+    window.bubbleAPI.setInteractiveLock(false);
+  }
+  syncHitRegions();
+}
+
+function openSettingsPanel() {
+  closeMiniPanel();
+  settingsPanel.classList.remove('hidden');
   if (window.bubbleAPI) {
+    window.bubbleAPI.setInteractiveLock(true);
+  }
+  syncHitRegions();
+}
+
+function closeSettingsPanel() {
+  settingsPanel.classList.add('hidden');
+  if (!hasOpenPopover() && window.bubbleAPI) {
     window.bubbleAPI.setInteractiveLock(false);
   }
   syncHitRegions();
@@ -351,12 +435,31 @@ trafficDots.forEach((dot) => {
 });
 
 panelClose.addEventListener('click', closeMiniPanel);
-
 panelFinish.addEventListener('click', () => {
-  if (activeBubbleId) {
-    popBubble(activeBubbleId);
-  }
+  if (activeBubbleId) popBubble(activeBubbleId);
 });
+
+// Ajustes
+sizeButtons.forEach((btn) => {
+  btn.addEventListener('click', () => {
+    updateSettings({ bubbleSize: btn.dataset.size });
+  });
+});
+
+opacitySlider.addEventListener('input', () => {
+  const alpha = Number(opacitySlider.value) / 100;
+  updateSettings({ glassOpacity: alpha });
+});
+
+toggleOnTop.addEventListener('change', () => {
+  updateSettings({ alwaysOnTop: toggleOnTop.checked });
+});
+
+toggleAutostart.addEventListener('change', () => {
+  updateSettings({ openAtLogin: toggleAutostart.checked });
+});
+
+settingsClose.addEventListener('click', closeSettingsPanel);
 
 // Crear nueva burbuja
 btnAdd.addEventListener('click', () => {
@@ -398,8 +501,17 @@ window.addEventListener('keydown', (e) => {
 
 window.addEventListener('resize', syncHitRegions);
 
-// Inicializar
 async function init() {
+  if (window.bubbleAPI) {
+    const loadedSettings = await window.bubbleAPI.loadSettings();
+    if (loadedSettings) settings = { ...settings, ...loadedSettings };
+    window.bubbleAPI.onSettingsChanged((next) => {
+      settings = { ...settings, ...next };
+      applySettingsToUI();
+    });
+  }
+  applySettingsToUI();
+
   const saved = window.bubbleAPI ? await window.bubbleAPI.loadBubbles() : null;
   if (saved && saved.length > 0) {
     bubbles = saved;
