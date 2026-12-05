@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Burbujas Semáforo</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Lienzo donde viven las burbujas y las partículas de explosión -->
+  <div id="bubbles-layer"></div>
+  <div id="pop-layer"></div>
+
+  <!-- Minipestaña que se abre al hacer clic en una burbuja -->
+  <div id="mini-panel" class="mini-panel hidden" data-interactive="true">
+    <div class="panel-header">
+      <div class="traffic-picker" role="group" aria-label="Color de semáforo">
+        <button class="traffic-dot red" data-color="red" title="Rojo: Urgente"></button>
+        <button class="traffic-dot yellow" data-color="yellow" title="Amarillo: Importante"></button>
+        <button class="traffic-dot green" data-color="green" title="Verde: Tranquilo o motivación"></button>
+      </div>
+      <span id="panel-badge" class="panel-badge">Urgente</span>
+      <button id="panel-close" class="icon-btn" title="Cerrar">✕</button>
+    </div>
+
+    <div class="panel-body">
+      <label class="field-label" for="panel-title">Título corto</label>
+      <input id="panel-title" class="panel-input" type="text" maxlength="42" placeholder="Ej. Entregar reporte" />
+
+      <label class="field-label" for="panel-details">Detalles / Definición</label>
+      <textarea id="panel-details" class="panel-textarea" rows="4" placeholder="Escribe aquí qué hay que hacer o tu frase de motivación..."></textarea>
+    </div>
+
+    <div class="panel-footer">
+      <button id="panel-finish" class="finish-btn">
+        <span>💥</span> Finalizado
+      </button>
+    </div>
+  </div>
+
