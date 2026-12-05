@@ -74,6 +74,16 @@ function syncHitRegions() {
   window.bubbleAPI.updateHitRegions(regions);
 }
 
+function clampPosition(x, y) {
+  const size = 112;
+  const maxX = Math.max(0, window.innerWidth - size - 10);
+  const maxY = Math.max(0, window.innerHeight - size - 10);
+  return {
+    x: Math.min(Math.max(10, x), maxX),
+    y: Math.min(Math.max(10, y), maxY)
+  };
+}
+
 function positionMiniPanel(bubble) {
   const panelW = 290;
   const panelH = 295;
@@ -179,6 +189,53 @@ function renderBubbles() {
 
   syncHitRegions();
 }
+
+// Eventos globales de arrastre
+window.addEventListener('mousemove', (e) => {
+  if (!dragState) return;
+  const dx = e.clientX - dragState.startMouseX;
+  const dy = e.clientY - dragState.startMouseY;
+
+  if (!dragState.moved && Math.hypot(dx, dy) > 5) {
+    dragState.moved = true;
+    dragState.el.classList.add('dragging');
+  }
+
+  if (dragState.moved) {
+    const pos = clampPosition(dragState.startBubbleX + dx, dragState.startBubbleY + dy);
+    const bubble = bubbles.find((b) => b.id === dragState.id);
+    if (bubble) {
+      bubble.x = pos.x;
+      bubble.y = pos.y;
+      dragState.el.style.left = `${pos.x}px`;
+      dragState.el.style.top = `${pos.y}px`;
+      if (activeBubbleId === bubble.id) {
+        positionMiniPanel(bubble);
+      }
+    }
+  }
+});
+
+window.addEventListener('mouseup', () => {
+  if (!dragState) return;
+  const { id, el, moved } = dragState;
+  el.classList.remove('dragging');
+  dragState = null;
+
+  if (moved) {
+    persistBubbles();
+    if (!activeBubbleId && window.bubbleAPI) {
+      window.bubbleAPI.setInteractiveLock(false);
+    }
+    syncHitRegions();
+  } else {
+    if (activeBubbleId === id) {
+      closeMiniPanel();
+    } else {
+      openMiniPanel(id);
+    }
+  }
+});
 
 // Edición en vivo dentro de la minipestaña
 panelTitle.addEventListener('input', () => {
