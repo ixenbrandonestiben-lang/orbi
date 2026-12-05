@@ -116,3 +116,55 @@ function createOverlayWindow() {
   });
 }
 
+// IPC handlers
+ipcMain.handle('bubbles:load', () => {
+  return loadBubblesFromDisk();
+});
+
+ipcMain.handle('bubbles:save', (_event, bubbles) => {
+  return saveBubblesToDisk(bubbles);
+});
+
+ipcMain.on('overlay:update-hit-regions', (_event, regions) => {
+  if (Array.isArray(regions)) {
+    hitRegions = regions;
+  }
+});
+
+ipcMain.on('overlay:set-interactive-lock', (_event, locked) => {
+  interactiveLock = Boolean(locked);
+  if (interactiveLock) {
+    setMouseIgnore(false);
+  }
+});
+
+ipcMain.on('app:quit', () => {
+  app.quit();
+});
+
+app.whenReady().then(() => {
+  // Pequeña espera en Linux para que el compositor inicialice visuales transparentes
+  const delay = process.platform === 'linux' ? 200 : 0;
+  setTimeout(() => {
+    createOverlayWindow();
+
+    // Atajo global para mostrar/ocultar todas las burbujas
+    globalShortcut.register('CommandOrControl+Shift+B', () => {
+      if (!overlayWindow || overlayWindow.isDestroyed()) return;
+      if (overlayWindow.isVisible()) {
+        overlayWindow.hide();
+      } else {
+        overlayWindow.show();
+      }
+    });
+  }, delay);
+});
+
+app.on('will-quit', () => {
+  globalShortcut.unregisterAll();
+  if (pollTimer) clearInterval(pollTimer);
+});
+
+app.on('window-all-closed', () => {
+  app.quit();
+});
