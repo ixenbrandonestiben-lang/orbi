@@ -207,6 +207,28 @@ function closeMiniPanel() {
   syncHitRegions();
 }
 
+function popBubble(bubbleId) {
+  const bubble = bubbles.find((b) => b.id === bubbleId);
+  const el = document.querySelector(`.bubble[data-id="${bubbleId}"]`);
+  if (!bubble || !el) return;
+
+  closeMiniPanel();
+  playPopSound();
+
+  const rect = el.getBoundingClientRect();
+  const centerX = rect.left + rect.width / 2;
+  const centerY = rect.top + rect.height / 2;
+
+  el.classList.add('popping');
+  createPopParticles(centerX, centerY, bubble.color);
+
+  setTimeout(() => {
+    bubbles = bubbles.filter((b) => b.id !== bubbleId);
+    persistBubbles();
+    renderBubbles();
+  }, 270);
+}
+
 function renderBubbles() {
   bubblesLayer.innerHTML = '';
 
