@@ -248,6 +248,7 @@ function openMiniPanel(bubbleId) {
   const bubble = bubbles.find((b) => b.id === bubbleId);
   if (!bubble) return;
 
+  closeSettingsPanel();
   activeBubbleId = bubbleId;
   updatePanelUI(bubble);
   positionMiniPanel(bubble);
@@ -268,7 +269,24 @@ function closeMiniPanel() {
   miniPanel.classList.add('hidden');
   document.querySelectorAll('.bubble.active').forEach((el) => el.classList.remove('active'));
 
+  if (!hasOpenPopover() && window.bubbleAPI) {
+    window.bubbleAPI.setInteractiveLock(false);
+  }
+  syncHitRegions();
+}
+
+function openSettingsPanel() {
+  closeMiniPanel();
+  settingsPanel.classList.remove('hidden');
   if (window.bubbleAPI) {
+    window.bubbleAPI.setInteractiveLock(true);
+  }
+  syncHitRegions();
+}
+
+function closeSettingsPanel() {
+  settingsPanel.classList.add('hidden');
+  if (!hasOpenPopover() && window.bubbleAPI) {
     window.bubbleAPI.setInteractiveLock(false);
   }
   syncHitRegions();
