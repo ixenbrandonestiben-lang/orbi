@@ -358,6 +358,37 @@ panelFinish.addEventListener('click', () => {
   }
 });
 
+// Crear nueva burbuja
+btnAdd.addEventListener('click', () => {
+  const offset = (bubbles.length * 28) % 180;
+  const pos = clampPosition(
+    Math.round(window.innerWidth / 2 - 56 + offset - 60),
+    Math.round(window.innerHeight / 2 - 56 + offset - 60)
+  );
+
+  const newBubble = {
+    id: `b-${Date.now()}`,
+    title: 'Nueva tarea',
+    details: '',
+    color: 'yellow',
+    x: pos.x,
+    y: pos.y
+  };
+
+  bubbles.push(newBubble);
+  persistBubbles();
+  renderBubbles();
+  openMiniPanel(newBubble.id);
+  panelTitle.focus();
+  panelTitle.select();
+});
+
+btnQuit.addEventListener('click', () => {
+  if (window.bubbleAPI) {
+    window.bubbleAPI.quitApp();
+  }
+});
+
 // Cerrar minipestaña con Escape
 window.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && activeBubbleId) {
