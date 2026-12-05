@@ -166,7 +166,7 @@ function syncHitRegions() {
 }
 
 function clampPosition(x, y) {
-  const size = 112;
+  const size = currentBubblePx();
   const maxX = Math.max(0, window.innerWidth - size - 10);
   const maxY = Math.max(0, window.innerHeight - size - 10);
   return {
@@ -178,7 +178,6 @@ function clampPosition(x, y) {
 function createPopParticles(centerX, centerY, colorKey) {
   const hex = (COLOR_META[colorKey] || COLOR_META.green).hex;
 
-  // Onda expansiva
   const ring = document.createElement('div');
   ring.className = 'pop-ring';
   ring.style.left = `${centerX}px`;
@@ -187,14 +186,13 @@ function createPopParticles(centerX, centerY, colorKey) {
   popLayer.appendChild(ring);
   setTimeout(() => ring.remove(), 500);
 
-  // Gotitas / chispas de explosión
   const count = 14;
   for (let i = 0; i < count; i++) {
     const droplet = document.createElement('div');
     droplet.className = 'pop-droplet';
     const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.35;
-    const distance = 65 + Math.random() * 55;
-    const size = 7 + Math.random() * 9;
+    const distance = 55 + Math.random() * 50;
+    const size = 6 + Math.random() * 8;
 
     droplet.style.left = `${centerX}px`;
     droplet.style.top = `${centerY}px`;
@@ -210,10 +208,10 @@ function createPopParticles(centerX, centerY, colorKey) {
 }
 
 function positionMiniPanel(bubble) {
-  const panelW = 290;
+  const panelW = 286;
   const panelH = 295;
-  const bubbleSize = 112;
-  const gap = 14;
+  const bubbleSize = currentBubblePx();
+  const gap = 12;
 
   let left = bubble.x + bubbleSize + gap;
   if (left + panelW > window.innerWidth - 16) {
@@ -221,7 +219,7 @@ function positionMiniPanel(bubble) {
   }
   left = Math.max(16, Math.min(left, window.innerWidth - panelW - 16));
 
-  let top = bubble.y - 20;
+  let top = bubble.y - 16;
   if (top + panelH > window.innerHeight - 16) {
     top = window.innerHeight - panelH - 16;
   }
@@ -355,7 +353,7 @@ function renderBubbles() {
   syncHitRegions();
 }
 
-// Eventos globales de arrastre
+// Arrastre libre
 window.addEventListener('mousemove', (e) => {
   if (!dragState) return;
   const dx = e.clientX - dragState.startMouseX;
@@ -389,7 +387,7 @@ window.addEventListener('mouseup', () => {
 
   if (moved) {
     persistBubbles();
-    if (!activeBubbleId && window.bubbleAPI) {
+    if (!hasOpenPopover() && window.bubbleAPI) {
       window.bubbleAPI.setInteractiveLock(false);
     }
     syncHitRegions();
@@ -503,10 +501,10 @@ btnQuit.addEventListener('click', () => {
   if (window.bubbleAPI) window.bubbleAPI.quitApp();
 });
 
-// Cerrar minipestaña con Escape
 window.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && activeBubbleId) {
-    closeMiniPanel();
+  if (e.key === 'Escape') {
+    if (activeBubbleId) closeMiniPanel();
+    if (!settingsPanel.classList.contains('hidden')) closeSettingsPanel();
   }
 });
 
