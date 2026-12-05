@@ -202,18 +202,9 @@ body.size-lg {
 }
 
 @keyframes bubblePop {
-  0% {
-    transform: scale(1);
-    opacity: 1;
-  }
-  45% {
-    transform: scale(1.38);
-    opacity: 0.9;
-  }
-  100% {
-    transform: scale(1.75);
-    opacity: 0;
-  }
+  0% { transform: scale(1); opacity: 1; }
+  45% { transform: scale(1.38); opacity: 0.9; }
+  100% { transform: scale(1.75); opacity: 0; }
 }
 
 .pop-ring {
@@ -225,18 +216,8 @@ body.size-lg {
 }
 
 @keyframes ringExpand {
-  0% {
-    width: 90px;
-    height: 90px;
-    opacity: 0.95;
-    border-width: 6px;
-  }
-  100% {
-    width: 230px;
-    height: 230px;
-    opacity: 0;
-    border-width: 1px;
-  }
+  0% { width: 70px; height: 70px; opacity: 0.95; border-width: 5px; }
+  100% { width: 195px; height: 195px; opacity: 0; border-width: 1px; }
 }
 
 .pop-droplet {
@@ -247,14 +228,8 @@ body.size-lg {
 }
 
 @keyframes dropletFly {
-  0% {
-    transform: translate(-50%, -50%) translate(0, 0) scale(1);
-    opacity: 1;
-  }
-  100% {
-    transform: translate(-50%, -50%) translate(var(--dx), var(--dy)) scale(0.1);
-    opacity: 0;
-  }
+  0% { transform: translate(-50%, -50%) translate(0, 0) scale(1); opacity: 1; }
+  100% { transform: translate(-50%, -50%) translate(var(--dx), var(--dy)) scale(0.1); opacity: 0; }
 }
 
 /* ==================== MINIPESTAÑA ==================== */
