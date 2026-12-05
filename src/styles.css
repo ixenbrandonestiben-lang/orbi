@@ -41,11 +41,11 @@ body.size-lg {
   pointer-events: none;
 }
 
-/* ==================== BURBUJAS ==================== */
+/* ==================== BURBUJAS GLASS ==================== */
 .bubble {
   position: absolute;
-  width: 112px;
-  height: 112px;
+  width: var(--bubble-size);
+  height: var(--bubble-size);
   border-radius: 50%;
   pointer-events: auto;
   cursor: grab;
@@ -54,16 +54,18 @@ body.size-lg {
   align-items: center;
   justify-content: center;
   text-align: center;
-  padding: 14px;
+  padding: 9px;
   color: #ffffff;
-  transition: transform 0.18s ease, box-shadow 0.18s ease;
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  animation: gentleFloat 4.2s ease-in-out infinite;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.2s ease, border-color 0.2s ease;
+  backdrop-filter: blur(6px) saturate(140%);
+  -webkit-backdrop-filter: blur(6px) saturate(140%);
+  animation: gentleFloat 4.6s ease-in-out infinite;
 }
 
 .bubble:hover {
-  transform: scale(1.07);
+  transform: scale(1.09);
+  backdrop-filter: blur(10px) saturate(165%);
+  -webkit-backdrop-filter: blur(10px) saturate(165%);
 }
 
 .bubble.dragging {
@@ -75,19 +77,19 @@ body.size-lg {
 
 .bubble.active {
   z-index: 800;
-  transform: scale(1.08);
+  transform: scale(1.09);
 }
 
-/* Brillo superior tipo burbuja de jabón / vidrio */
+/* Brillo superior tipo cristal / burbuja de jabón */
 .bubble::before {
   content: '';
   position: absolute;
-  top: 10px;
-  left: 18px;
-  width: 38px;
-  height: 20px;
+  top: 10%;
+  left: 17%;
+  width: 34%;
+  height: 18%;
   border-radius: 50%;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0.05));
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0.04));
   transform: rotate(-22deg);
   pointer-events: none;
 }
@@ -96,54 +98,101 @@ body.size-lg {
 .bubble::after {
   content: '';
   position: absolute;
-  bottom: 10px;
-  right: 18px;
-  width: 16px;
-  height: 10px;
+  bottom: 10%;
+  right: 17%;
+  width: 15%;
+  height: 9%;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.3);
   pointer-events: none;
 }
 
-/* Colores de semáforo */
+/* Colores de semáforo en estilo Glass traslúcido */
 .bubble.red {
-  background: radial-gradient(circle at 30% 25%, #ff6b6b 0%, #ef4444 55%, #b91c1c 100%);
-  border: 2px solid rgba(255, 200, 200, 0.65);
-  box-shadow: 0 10px 26px rgba(239, 68, 68, 0.45), inset 0 -6px 14px rgba(127, 29, 29, 0.45);
+  background: radial-gradient(
+    circle at 30% 25%,
+    rgba(255, 120, 120, calc(var(--glass-alpha) * 1.05)) 0%,
+    rgba(239, 68, 68, var(--glass-alpha)) 58%,
+    rgba(153, 27, 27, calc(var(--glass-alpha) * 1.15)) 100%
+  );
+  border: 1.5px solid rgba(254, 202, 202, 0.72);
+  box-shadow:
+    0 8px 22px rgba(239, 68, 68, 0.28),
+    inset 0 1px 6px rgba(255, 255, 255, 0.32),
+    inset 0 -4px 10px rgba(127, 29, 29, 0.25);
+}
+
+.bubble.red:hover {
+  background: radial-gradient(
+    circle at 30% 25%,
+    rgba(255, 120, 120, min(0.88, calc(var(--glass-alpha) + 0.24))) 0%,
+    rgba(239, 68, 68, min(0.85, calc(var(--glass-alpha) + 0.22))) 60%,
+    rgba(153, 27, 27, min(0.9, calc(var(--glass-alpha) + 0.26))) 100%
+  );
 }
 
 .bubble.yellow {
-  background: radial-gradient(circle at 30% 25%, #fde047 0%, #f59e0b 60%, #b45309 100%);
-  border: 2px solid rgba(254, 240, 138, 0.75);
-  box-shadow: 0 10px 26px rgba(245, 158, 11, 0.45), inset 0 -6px 14px rgba(146, 64, 14, 0.4);
-  color: #1f1603;
+  background: radial-gradient(
+    circle at 30% 25%,
+    rgba(253, 224, 71, calc(var(--glass-alpha) * 1.05)) 0%,
+    rgba(245, 158, 11, var(--glass-alpha)) 58%,
+    rgba(180, 83, 9, calc(var(--glass-alpha) * 1.15)) 100%
+  );
+  border: 1.5px solid rgba(254, 240, 138, 0.78);
+  box-shadow:
+    0 8px 22px rgba(245, 158, 11, 0.28),
+    inset 0 1px 6px rgba(255, 255, 255, 0.35),
+    inset 0 -4px 10px rgba(146, 64, 14, 0.22);
+}
+
+.bubble.yellow:hover {
+  background: radial-gradient(
+    circle at 30% 25%,
+    rgba(253, 224, 71, min(0.88, calc(var(--glass-alpha) + 0.24))) 0%,
+    rgba(245, 158, 11, min(0.85, calc(var(--glass-alpha) + 0.22))) 60%,
+    rgba(180, 83, 9, min(0.9, calc(var(--glass-alpha) + 0.26))) 100%
+  );
 }
 
 .bubble.green {
-  background: radial-gradient(circle at 30% 25%, #4ade80 0%, #10b981 58%, #047857 100%);
-  border: 2px solid rgba(187, 247, 208, 0.7);
-  box-shadow: 0 10px 26px rgba(16, 185, 129, 0.45), inset 0 -6px 14px rgba(6, 78, 59, 0.4);
+  background: radial-gradient(
+    circle at 30% 25%,
+    rgba(74, 222, 128, calc(var(--glass-alpha) * 1.05)) 0%,
+    rgba(16, 185, 129, var(--glass-alpha)) 58%,
+    rgba(4, 120, 87, calc(var(--glass-alpha) * 1.15)) 100%
+  );
+  border: 1.5px solid rgba(187, 247, 208, 0.72);
+  box-shadow:
+    0 8px 22px rgba(16, 185, 129, 0.28),
+    inset 0 1px 6px rgba(255, 255, 255, 0.32),
+    inset 0 -4px 10px rgba(6, 78, 59, 0.22);
+}
+
+.bubble.green:hover {
+  background: radial-gradient(
+    circle at 30% 25%,
+    rgba(74, 222, 128, min(0.88, calc(var(--glass-alpha) + 0.24))) 0%,
+    rgba(16, 185, 129, min(0.85, calc(var(--glass-alpha) + 0.22))) 60%,
+    rgba(4, 120, 87, min(0.9, calc(var(--glass-alpha) + 0.26))) 100%
+  );
 }
 
 .bubble-title {
-  font-size: 13px;
+  font-size: var(--bubble-font);
   font-weight: 700;
-  line-height: 1.22;
+  line-height: 1.18;
   word-break: break-word;
   display: -webkit-box;
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.28);
-}
-
-.bubble.yellow .bubble-title {
-  text-shadow: 0 1px 2px rgba(255, 255, 255, 0.45);
+  color: #ffffff;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.72), 0 0 2px rgba(0, 0, 0, 0.55);
 }
 
 @keyframes gentleFloat {
   0%, 100% { translate: 0 0; }
-  50% { translate: 0 -6px; }
+  50% { translate: 0 -4px; }
 }
 
 /* ==================== EXPLOSIÓN ==================== */
