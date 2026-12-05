@@ -1,0 +1,20 @@
+# Dependencias
+node_modules/
+
+# Builds y empaquetados
+dist/
+out/
+release/
+
+# Logs
+npm-debug.log*
+*.log
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editores
+.vscode/
+.idea/
