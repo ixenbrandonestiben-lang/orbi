@@ -14,26 +14,26 @@ const DEFAULT_BUBBLES = [
   {
     id: 'demo-1',
     title: 'Tarea Urgente',
-    details: 'Esta es una burbuja roja para tareas críticas o de alta complejidad. ¡Haz clic en Finalizado para verla explotar!',
+    details: 'Burbuja roja para tareas críticas o de alta complejidad. ¡Haz clic en Finalizado para verla explotar!',
     color: 'red',
-    x: 80,
-    y: 90
+    x: 60,
+    y: 70
   },
   {
     id: 'demo-2',
     title: 'Revisar pendientes',
-    details: 'Burbuja amarilla para cosas importantes que debes hacer hoy. Puedes arrastrarme a cualquier rincón de tu pantalla.',
+    details: 'Burbuja amarilla para cosas importantes de hoy. Ahora es translúcida tipo glass y más compacta.',
     color: 'yellow',
-    x: 220,
-    y: 120
+    x: 160,
+    y: 95
   },
   {
     id: 'demo-3',
     title: '¡Tú puedes!',
     details: 'Paso a paso se construyen las grandes ideas. Usa el verde para frases de motivación o tareas tranquilas.',
     color: 'green',
-    x: 150,
-    y: 250
+    x: 110,
+    y: 190
   }
 ];
 
@@ -74,7 +74,6 @@ function currentBubblePx() {
   return SIZE_PX[settings.bubbleSize] || SIZE_PX.md;
 }
 
-// Sonido suave de burbuja explotando (Web Audio API, sin archivos externos)
 function playPopSound() {
   try {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -87,7 +86,7 @@ function playPopSound() {
     osc.frequency.exponentialRampToValueAtTime(760, ctx.currentTime + 0.06);
     osc.frequency.exponentialRampToValueAtTime(140, ctx.currentTime + 0.13);
 
-    gain.gain.setValueAtTime(0.28, ctx.currentTime);
+    gain.gain.setValueAtTime(0.25, ctx.currentTime);
     gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.14);
 
     osc.connect(gain);
@@ -95,7 +94,7 @@ function playPopSound() {
     osc.start();
     osc.stop(ctx.currentTime + 0.15);
   } catch (_err) {
-    // Ignorar si el sistema bloquea audio
+    // Ignorar si el audio no está disponible
   }
 }
 
@@ -436,11 +435,8 @@ trafficDots.forEach((dot) => {
 });
 
 panelClose.addEventListener('click', closeMiniPanel);
-
 panelFinish.addEventListener('click', () => {
-  if (activeBubbleId) {
-    popBubble(activeBubbleId);
-  }
+  if (activeBubbleId) popBubble(activeBubbleId);
 });
 
 // Ajustes
@@ -505,8 +501,17 @@ window.addEventListener('keydown', (e) => {
 
 window.addEventListener('resize', syncHitRegions);
 
-// Inicializar
 async function init() {
+  if (window.bubbleAPI) {
+    const loadedSettings = await window.bubbleAPI.loadSettings();
+    if (loadedSettings) settings = { ...settings, ...loadedSettings };
+    window.bubbleAPI.onSettingsChanged((next) => {
+      settings = { ...settings, ...next };
+      applySettingsToUI();
+    });
+  }
+  applySettingsToUI();
+
   const saved = window.bubbleAPI ? await window.bubbleAPI.loadBubbles() : null;
   if (saved && saved.length > 0) {
     bubbles = saved;
