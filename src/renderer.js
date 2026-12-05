@@ -180,6 +180,55 @@ function renderBubbles() {
   syncHitRegions();
 }
 
+// Edición en vivo dentro de la minipestaña
+panelTitle.addEventListener('input', () => {
+  const bubble = bubbles.find((b) => b.id === activeBubbleId);
+  if (!bubble) return;
+  bubble.title = panelTitle.value;
+  const el = document.querySelector(`.bubble[data-id="${bubble.id}"] .bubble-title`);
+  if (el) el.textContent = bubble.title || 'Sin título';
+  persistBubbles();
+});
+
+panelDetails.addEventListener('input', () => {
+  const bubble = bubbles.find((b) => b.id === activeBubbleId);
+  if (!bubble) return;
+  bubble.details = panelDetails.value;
+  persistBubbles();
+});
+
+trafficDots.forEach((dot) => {
+  dot.addEventListener('click', () => {
+    const bubble = bubbles.find((b) => b.id === activeBubbleId);
+    if (!bubble) return;
+    bubble.color = dot.dataset.color;
+    updatePanelUI(bubble);
+    const el = document.querySelector(`.bubble[data-id="${bubble.id}"]`);
+    if (el) {
+      el.classList.remove('red', 'yellow', 'green');
+      el.classList.add(bubble.color);
+    }
+    persistBubbles();
+  });
+});
+
+panelClose.addEventListener('click', closeMiniPanel);
+
+panelFinish.addEventListener('click', () => {
+  if (activeBubbleId) {
+    popBubble(activeBubbleId);
+  }
+});
+
+// Cerrar minipestaña con Escape
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && activeBubbleId) {
+    closeMiniPanel();
+  }
+});
+
+window.addEventListener('resize', syncHitRegions);
+
 // Inicializar
 async function init() {
   const saved = window.bubbleAPI ? await window.bubbleAPI.loadBubbles() : null;
