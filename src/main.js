@@ -163,12 +163,23 @@ function createOverlayWindow() {
 }
 
 // IPC handlers
-ipcMain.handle('bubbles:load', () => {
-  return loadBubblesFromDisk();
-});
+ipcMain.handle('bubbles:load', () => loadBubblesFromDisk());
+ipcMain.handle('bubbles:save', (_event, bubbles) => saveBubblesToDisk(bubbles));
 
-ipcMain.handle('bubbles:save', (_event, bubbles) => {
-  return saveBubblesToDisk(bubbles);
+ipcMain.handle('settings:load', () => currentSettings);
+
+ipcMain.handle('settings:update', (_event, partial) => {
+  const prev = { ...currentSettings };
+  currentSettings = { ...currentSettings, ...partial };
+  saveSettingsToDisk(currentSettings);
+
+  if (prev.alwaysOnTop !== currentSettings.alwaysOnTop) {
+    applyWindowLayer(currentSettings.alwaysOnTop);
+  }
+  if (prev.openAtLogin !== currentSettings.openAtLogin) {
+    applyAutoStart(currentSettings.openAtLogin);
+  }
+  return currentSettings;
 });
 
 ipcMain.on('overlay:update-hit-regions', (_event, regions) => {
