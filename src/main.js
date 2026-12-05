@@ -20,6 +20,14 @@ if (!gotSingleInstanceLock) {
   });
 }
 
+const APP_NAME = 'Orbi';
+const APP_ID = 'com.orbi.app';
+const LEGACY_APP_DIR = 'burbujas-semaforo';
+
+if (process.platform === 'win32') {
+  app.setAppUserModelId(APP_ID);
+}
+
 const DEFAULT_SETTINGS = {
   alwaysOnTop: true,
   bubbleSize: 'md',      // 'sm' (64px) | 'md' (78px) | 'lg' (96px)
