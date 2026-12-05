@@ -353,7 +353,7 @@ function renderBubbles() {
   syncHitRegions();
 }
 
-// Eventos globales de arrastre
+// Arrastre libre
 window.addEventListener('mousemove', (e) => {
   if (!dragState) return;
   const dx = e.clientX - dragState.startMouseX;
@@ -387,7 +387,7 @@ window.addEventListener('mouseup', () => {
 
   if (moved) {
     persistBubbles();
-    if (!activeBubbleId && window.bubbleAPI) {
+    if (!hasOpenPopover() && window.bubbleAPI) {
       window.bubbleAPI.setInteractiveLock(false);
     }
     syncHitRegions();
@@ -501,10 +501,10 @@ btnQuit.addEventListener('click', () => {
   if (window.bubbleAPI) window.bubbleAPI.quitApp();
 });
 
-// Cerrar minipestaña con Escape
 window.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && activeBubbleId) {
-    closeMiniPanel();
+  if (e.key === 'Escape') {
+    if (activeBubbleId) closeMiniPanel();
+    if (!settingsPanel.classList.contains('hidden')) closeSettingsPanel();
   }
 });
 
