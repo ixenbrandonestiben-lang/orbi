@@ -76,3 +76,43 @@ function startHitTestingLoop() {
   }, 45);
 }
 
+function createOverlayWindow() {
+  const primaryDisplay = screen.getPrimaryDisplay();
+  const { x, y, width, height } = primaryDisplay.workArea;
+
+  overlayWindow = new BrowserWindow({
+    x,
+    y,
+    width,
+    height,
+    frame: false,
+    transparent: true,
+    resizable: false,
+    movable: false,
+    skipTaskbar: false,
+    alwaysOnTop: true,
+    hasShadow: false,
+    focusable: true,
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false
+    }
+  });
+
+  overlayWindow.setAlwaysOnTop(true, 'screen-saver');
+  overlayWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+  overlayWindow.loadFile(path.join(__dirname, 'index.html'));
+
+  // Empezar dejando pasar clics en áreas vacías
+  overlayWindow.setIgnoreMouseEvents(true, { forward: true });
+  isIgnoringMouse = true;
+
+  startHitTestingLoop();
+
+  overlayWindow.on('closed', () => {
+    if (pollTimer) clearInterval(pollTimer);
+    overlayWindow = null;
+  });
+}
+
