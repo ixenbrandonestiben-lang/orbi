@@ -22,14 +22,14 @@ const DEFAULT_BUBBLES = [
   {
     id: 'demo-2',
     title: 'Revisar pendientes',
-    details: 'Burbuja amarilla para cosas importantes de hoy. Ahora es translúcida tipo glass y más compacta.',
+    details: 'Burbuja amarilla para cosas importantes de hoy. Orbi es translúcido tipo glass y compacto para no estorbarte.',
     color: 'yellow',
     x: 160,
     y: 95
   },
   {
     id: 'demo-3',
-    title: '¡Tú puedes!',
+    title: '¡Bienvenido a Orbi!',
     details: 'Paso a paso se construyen las grandes ideas. Usa el verde para frases de motivación o tareas tranquilas.',
     color: 'green',
     x: 110,
