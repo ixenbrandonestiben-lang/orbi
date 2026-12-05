@@ -1,8 +1,23 @@
 {
-  "name": "burbujas-semaforo",
-  "version": "0.1.0",
-  "description": "Burbujas flotantes de escritorio con colores de semáforo para tareas y frases de motivación",
+  "name": "orbi",
+  "productName": "Orbi",
+  "version": "1.0.0",
+  "description": "Orbi: burbujas flotantes tipo glass con colores de semáforo para tus tareas y frases de motivación",
   "main": "src/main.js",
+  "author": "ixenbrandonestiben-lang",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ixenbrandonestiben-lang/orbi.git"
+  },
+  "keywords": [
+    "electron",
+    "productividad",
+    "tareas",
+    "escritorio",
+    "glass",
+    "semaforo"
+  ],
   "scripts": {
     "start": "electron ."
   },
