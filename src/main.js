@@ -19,14 +19,26 @@ if (!gotSingleInstanceLock) {
   });
 }
 
+const DEFAULT_SETTINGS = {
+  alwaysOnTop: true,
+  bubbleSize: 'md',      // 'sm' (64px) | 'md' (78px) | 'lg' (96px)
+  glassOpacity: 0.42,    // 0.18 - 0.85
+  openAtLogin: true
+};
+
 let overlayWindow = null;
 let hitRegions = [];
 let interactiveLock = false;
 let isIgnoringMouse = true;
 let pollTimer = null;
+let currentSettings = { ...DEFAULT_SETTINGS };
 
 function getDataFilePath() {
   return path.join(app.getPath('userData'), 'bubbles.json');
+}
+
+function getSettingsFilePath() {
+  return path.join(app.getPath('userData'), 'settings.json');
 }
 
 function loadBubblesFromDisk() {
@@ -45,11 +57,33 @@ function loadBubblesFromDisk() {
 
 function saveBubblesToDisk(bubbles) {
   try {
-    const filePath = getDataFilePath();
-    fs.writeFileSync(filePath, JSON.stringify(bubbles, null, 2), 'utf-8');
+    fs.writeFileSync(getDataFilePath(), JSON.stringify(bubbles, null, 2), 'utf-8');
     return true;
   } catch (err) {
     console.error('Error guardando burbujas:', err);
+    return false;
+  }
+}
+
+function loadSettingsFromDisk() {
+  try {
+    const filePath = getSettingsFilePath();
+    if (fs.existsSync(filePath)) {
+      const parsed = JSON.parse(fs.readFileSync(filePath, 'utf-8'));
+      return { ...DEFAULT_SETTINGS, ...parsed };
+    }
+  } catch (err) {
+    console.error('Error cargando ajustes:', err);
+  }
+  return { ...DEFAULT_SETTINGS };
+}
+
+function saveSettingsToDisk(settings) {
+  try {
+    fs.writeFileSync(getSettingsFilePath(), JSON.stringify(settings, null, 2), 'utf-8');
+    return true;
+  } catch (err) {
+    console.error('Error guardando ajustes:', err);
     return false;
   }
 }
