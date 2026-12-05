@@ -38,10 +38,53 @@
     </div>
   </div>
 
+  <!-- Panel compacto de ajustes -->
+  <div id="settings-panel" class="settings-panel hidden" data-interactive="true">
+    <div class="settings-header">
+      <span class="settings-title">Ajustes de Burbujas</span>
+      <button id="settings-close" class="icon-btn" title="Cerrar ajustes">✕</button>
+    </div>
+
+    <div class="setting-row">
+      <span class="setting-label">Tamaño</span>
+      <div class="segmented" id="size-picker">
+        <button class="seg-btn" data-size="sm">S</button>
+        <button class="seg-btn active" data-size="md">M</button>
+        <button class="seg-btn" data-size="lg">L</button>
+      </div>
+    </div>
+
+    <div class="setting-col">
+      <div class="setting-row compact">
+        <span class="setting-label">Transparencia (Glass)</span>
+        <span id="opacity-value" class="setting-val">42%</span>
+      </div>
+      <input id="opacity-slider" class="glass-slider" type="range" min="18" max="85" step="1" value="42" />
+    </div>
+
+    <label class="toggle-row">
+      <span class="setting-label">Siempre encima de ventanas</span>
+      <input id="toggle-ontop" type="checkbox" checked />
+      <span class="switch"></span>
+    </label>
+
+    <label class="toggle-row">
+      <span class="setting-label">Iniciar al encender la PC</span>
+      <input id="toggle-autostart" type="checkbox" checked />
+      <span class="switch"></span>
+    </label>
+
+    <div class="settings-hint">
+      Atajos: <code>Ctrl+Shift+B</code> ocultar · <code>Ctrl+Shift+P</code> encima/detrás
+    </div>
+  </div>
+
   <!-- Controles flotantes en la esquina inferior derecha -->
   <div id="dock" class="dock" data-interactive="true">
     <button id="btn-add" class="dock-btn primary" title="Crear nueva burbuja">＋</button>
-    <button id="btn-quit" class="dock-btn danger" title="Cerrar aplicación (Ctrl+Shift+B para ocultar)">⏻</button>
+    <button id="btn-layer" class="dock-btn layer active" title="Modo: Siempre encima (clic para enviar detrás de ventanas)">📌</button>
+    <button id="btn-settings" class="dock-btn" title="Ajustes: tamaño, glass e inicio automático">⚙</button>
+    <button id="btn-quit" class="dock-btn danger" title="Cerrar aplicación">⏻</button>
   </div>
 
   <script src="renderer.js"></script>

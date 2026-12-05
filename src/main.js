@@ -1,20 +1,45 @@
 const { app, BrowserWindow, ipcMain, screen, globalShortcut } = require('electron');
 const path = require('path');
 const fs = require('fs');
+const os = require('os');
 
 // Mejor soporte de transparencia en Linux
 if (process.platform === 'linux') {
   app.commandLine.appendSwitch('enable-transparent-visuals');
 }
 
+// Evitar instancias duplicadas al hacer doble clic en el ícono
+const gotSingleInstanceLock = app.requestSingleInstanceLock();
+if (!gotSingleInstanceLock) {
+  app.quit();
+} else {
+  app.on('second-instance', () => {
+    if (overlayWindow && !overlayWindow.isDestroyed()) {
+      overlayWindow.show();
+    }
+  });
+}
+
+const DEFAULT_SETTINGS = {
+  alwaysOnTop: true,
+  bubbleSize: 'md',      // 'sm' (64px) | 'md' (78px) | 'lg' (96px)
+  glassOpacity: 0.42,    // 0.18 - 0.85
+  openAtLogin: true
+};
+
 let overlayWindow = null;
 let hitRegions = [];
 let interactiveLock = false;
 let isIgnoringMouse = true;
 let pollTimer = null;
+let currentSettings = { ...DEFAULT_SETTINGS };
 
 function getDataFilePath() {
   return path.join(app.getPath('userData'), 'bubbles.json');
+}
+
+function getSettingsFilePath() {
+  return path.join(app.getPath('userData'), 'settings.json');
 }
 
 function loadBubblesFromDisk() {
@@ -33,12 +58,76 @@ function loadBubblesFromDisk() {
 
 function saveBubblesToDisk(bubbles) {
   try {
-    const filePath = getDataFilePath();
-    fs.writeFileSync(filePath, JSON.stringify(bubbles, null, 2), 'utf-8');
+    fs.writeFileSync(getDataFilePath(), JSON.stringify(bubbles, null, 2), 'utf-8');
     return true;
   } catch (err) {
     console.error('Error guardando burbujas:', err);
     return false;
+  }
+}
+
+function loadSettingsFromDisk() {
+  try {
+    const filePath = getSettingsFilePath();
+    if (fs.existsSync(filePath)) {
+      const parsed = JSON.parse(fs.readFileSync(filePath, 'utf-8'));
+      return { ...DEFAULT_SETTINGS, ...parsed };
+    }
+  } catch (err) {
+    console.error('Error cargando ajustes:', err);
+  }
+  return { ...DEFAULT_SETTINGS };
+}
+
+function saveSettingsToDisk(settings) {
+  try {
+    fs.writeFileSync(getSettingsFilePath(), JSON.stringify(settings, null, 2), 'utf-8');
+    return true;
+  } catch (err) {
+    console.error('Error guardando ajustes:', err);
+    return false;
+  }
+}
+
+function applyAutoStart(enabled) {
+  try {
+    if (process.platform === 'win32' || process.platform === 'darwin') {
+      app.setLoginItemSettings({
+        openAtLogin: Boolean(enabled),
+        path: process.execPath,
+        args: [app.getAppPath()]
+      });
+    } else if (process.platform === 'linux') {
+      const autostartDir = path.join(os.homedir(), '.config', 'autostart');
+      const desktopFile = path.join(autostartDir, 'burbujas-semaforo.desktop');
+      if (enabled) {
+        fs.mkdirSync(autostartDir, { recursive: true });
+        const content = `[Desktop Entry]
+Type=Application
+Name=Burbujas Semáforo
+Exec="${process.execPath}" "${app.getAppPath()}"
+Hidden=false
+NoDisplay=false
+X-GNOME-Autostart-enabled=true
+`;
+        fs.writeFileSync(desktopFile, content, 'utf-8');
+      } else if (fs.existsSync(desktopFile)) {
+        fs.unlinkSync(desktopFile);
+      }
+    }
+  } catch (err) {
+    console.error('Error configurando inicio automático:', err);
+  }
+}
+
+function applyWindowLayer(alwaysOnTop) {
+  if (!overlayWindow || overlayWindow.isDestroyed()) return;
+  if (alwaysOnTop) {
+    overlayWindow.setAlwaysOnTop(true, 'screen-saver');
+    overlayWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+  } else {
+    overlayWindow.setAlwaysOnTop(false);
+    overlayWindow.blur();
   }
 }
 
@@ -90,7 +179,7 @@ function createOverlayWindow() {
     resizable: false,
     movable: false,
     skipTaskbar: false,
-    alwaysOnTop: true,
+    alwaysOnTop: currentSettings.alwaysOnTop,
     hasShadow: false,
     focusable: true,
     webPreferences: {
@@ -100,11 +189,9 @@ function createOverlayWindow() {
     }
   });
 
-  overlayWindow.setAlwaysOnTop(true, 'screen-saver');
-  overlayWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+  applyWindowLayer(currentSettings.alwaysOnTop);
   overlayWindow.loadFile(path.join(__dirname, 'index.html'));
 
-  // Empezar dejando pasar clics en áreas vacías
   overlayWindow.setIgnoreMouseEvents(true, { forward: true });
   isIgnoringMouse = true;
 
@@ -117,12 +204,23 @@ function createOverlayWindow() {
 }
 
 // IPC handlers
-ipcMain.handle('bubbles:load', () => {
-  return loadBubblesFromDisk();
-});
+ipcMain.handle('bubbles:load', () => loadBubblesFromDisk());
+ipcMain.handle('bubbles:save', (_event, bubbles) => saveBubblesToDisk(bubbles));
 
-ipcMain.handle('bubbles:save', (_event, bubbles) => {
-  return saveBubblesToDisk(bubbles);
+ipcMain.handle('settings:load', () => currentSettings);
+
+ipcMain.handle('settings:update', (_event, partial) => {
+  const prev = { ...currentSettings };
+  currentSettings = { ...currentSettings, ...partial };
+  saveSettingsToDisk(currentSettings);
+
+  if (prev.alwaysOnTop !== currentSettings.alwaysOnTop) {
+    applyWindowLayer(currentSettings.alwaysOnTop);
+  }
+  if (prev.openAtLogin !== currentSettings.openAtLogin) {
+    applyAutoStart(currentSettings.openAtLogin);
+  }
+  return currentSettings;
 });
 
 ipcMain.on('overlay:update-hit-regions', (_event, regions) => {
@@ -143,12 +241,14 @@ ipcMain.on('app:quit', () => {
 });
 
 app.whenReady().then(() => {
-  // Pequeña espera en Linux para que el compositor inicialice visuales transparentes
+  currentSettings = loadSettingsFromDisk();
+  applyAutoStart(currentSettings.openAtLogin);
+
   const delay = process.platform === 'linux' ? 200 : 0;
   setTimeout(() => {
     createOverlayWindow();
 
-    // Atajo global para mostrar/ocultar todas las burbujas
+    // Atajo global: mostrar/ocultar burbujas
     globalShortcut.register('CommandOrControl+Shift+B', () => {
       if (!overlayWindow || overlayWindow.isDestroyed()) return;
       if (overlayWindow.isVisible()) {
@@ -156,6 +256,15 @@ app.whenReady().then(() => {
       } else {
         overlayWindow.show();
       }
+    });
+
+    // Atajo global: alternar siempre encima / detrás de ventanas
+    globalShortcut.register('CommandOrControl+Shift+P', () => {
+      if (!overlayWindow || overlayWindow.isDestroyed()) return;
+      currentSettings.alwaysOnTop = !currentSettings.alwaysOnTop;
+      saveSettingsToDisk(currentSettings);
+      applyWindowLayer(currentSettings.alwaysOnTop);
+      overlayWindow.webContents.send('settings:changed', currentSettings);
     });
   }, delay);
 });

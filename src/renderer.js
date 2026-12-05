@@ -4,34 +4,46 @@ const COLOR_META = {
   green: { label: 'Tranquilo / Motivación', hex: '#10b981' }
 };
 
+const SIZE_PX = {
+  sm: 64,
+  md: 78,
+  lg: 96
+};
+
 const DEFAULT_BUBBLES = [
   {
     id: 'demo-1',
     title: 'Tarea Urgente',
-    details: 'Esta es una burbuja roja para tareas críticas o de alta complejidad. ¡Haz clic en Finalizado para verla explotar!',
+    details: 'Burbuja roja para tareas críticas o de alta complejidad. ¡Haz clic en Finalizado para verla explotar!',
     color: 'red',
-    x: 80,
-    y: 90
+    x: 60,
+    y: 70
   },
   {
     id: 'demo-2',
     title: 'Revisar pendientes',
-    details: 'Burbuja amarilla para cosas importantes que debes hacer hoy. Puedes arrastrarme a cualquier rincón de tu pantalla.',
+    details: 'Burbuja amarilla para cosas importantes de hoy. Ahora es translúcida tipo glass y más compacta.',
     color: 'yellow',
-    x: 220,
-    y: 120
+    x: 160,
+    y: 95
   },
   {
     id: 'demo-3',
     title: '¡Tú puedes!',
     details: 'Paso a paso se construyen las grandes ideas. Usa el verde para frases de motivación o tareas tranquilas.',
     color: 'green',
-    x: 150,
-    y: 250
+    x: 110,
+    y: 190
   }
 ];
 
 let bubbles = [];
+let settings = {
+  alwaysOnTop: true,
+  bubbleSize: 'md',
+  glassOpacity: 0.42,
+  openAtLogin: true
+};
 let activeBubbleId = null;
 let dragState = null;
 
@@ -44,10 +56,24 @@ const panelBadge = document.getElementById('panel-badge');
 const panelClose = document.getElementById('panel-close');
 const panelFinish = document.getElementById('panel-finish');
 const trafficDots = Array.from(document.querySelectorAll('.traffic-dot'));
+
+const settingsPanel = document.getElementById('settings-panel');
+const settingsClose = document.getElementById('settings-close');
+const sizeButtons = Array.from(document.querySelectorAll('#size-picker .seg-btn'));
+const opacitySlider = document.getElementById('opacity-slider');
+const opacityValue = document.getElementById('opacity-value');
+const toggleOnTop = document.getElementById('toggle-ontop');
+const toggleAutostart = document.getElementById('toggle-autostart');
+
 const btnAdd = document.getElementById('btn-add');
+const btnLayer = document.getElementById('btn-layer');
+const btnSettings = document.getElementById('btn-settings');
 const btnQuit = document.getElementById('btn-quit');
 
-// Sonido suave de burbuja explotando (Web Audio API, sin archivos externos)
+function currentBubblePx() {
+  return SIZE_PX[settings.bubbleSize] || SIZE_PX.md;
+}
+
 function playPopSound() {
   try {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -60,7 +86,7 @@ function playPopSound() {
     osc.frequency.exponentialRampToValueAtTime(760, ctx.currentTime + 0.06);
     osc.frequency.exponentialRampToValueAtTime(140, ctx.currentTime + 0.13);
 
-    gain.gain.setValueAtTime(0.28, ctx.currentTime);
+    gain.gain.setValueAtTime(0.25, ctx.currentTime);
     gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.14);
 
     osc.connect(gain);
@@ -68,7 +94,7 @@ function playPopSound() {
     osc.start();
     osc.stop(ctx.currentTime + 0.15);
   } catch (_err) {
-    // Ignorar si el sistema bloquea audio
+    // Ignorar si el audio no está disponible
   }
 }
 
@@ -76,6 +102,46 @@ function persistBubbles() {
   if (window.bubbleAPI) {
     window.bubbleAPI.saveBubbles(bubbles);
   }
+}
+
+function applySettingsToUI() {
+  document.body.classList.remove('size-sm', 'size-md', 'size-lg');
+  document.body.classList.add(`size-${settings.bubbleSize || 'md'}`);
+
+  const alpha = Number(settings.glassOpacity ?? 0.42);
+  document.documentElement.style.setProperty('--glass-alpha', String(alpha));
+
+  const pct = Math.round(alpha * 100);
+  opacitySlider.value = String(pct);
+  opacityValue.textContent = `${pct}%`;
+
+  sizeButtons.forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.size === settings.bubbleSize);
+  });
+
+  toggleOnTop.checked = Boolean(settings.alwaysOnTop);
+  toggleAutostart.checked = Boolean(settings.openAtLogin);
+
+  btnLayer.classList.toggle('active', Boolean(settings.alwaysOnTop));
+  btnLayer.textContent = settings.alwaysOnTop ? '📌' : '🪟';
+  btnLayer.title = settings.alwaysOnTop
+    ? 'Modo: Siempre encima de tus ventanas (clic para enviar detrás)'
+    : 'Modo: Detrás de tus ventanas (clic para fijar siempre encima)';
+
+  syncHitRegions();
+}
+
+async function updateSettings(partial) {
+  settings = { ...settings, ...partial };
+  applySettingsToUI();
+  if (window.bubbleAPI) {
+    settings = await window.bubbleAPI.updateSettings(partial);
+    applySettingsToUI();
+  }
+}
+
+function hasOpenPopover() {
+  return !miniPanel.classList.contains('hidden') || !settingsPanel.classList.contains('hidden');
 }
 
 function syncHitRegions() {
@@ -100,7 +166,7 @@ function syncHitRegions() {
 }
 
 function clampPosition(x, y) {
-  const size = 112;
+  const size = currentBubblePx();
   const maxX = Math.max(0, window.innerWidth - size - 10);
   const maxY = Math.max(0, window.innerHeight - size - 10);
   return {
@@ -112,7 +178,6 @@ function clampPosition(x, y) {
 function createPopParticles(centerX, centerY, colorKey) {
   const hex = (COLOR_META[colorKey] || COLOR_META.green).hex;
 
-  // Onda expansiva
   const ring = document.createElement('div');
   ring.className = 'pop-ring';
   ring.style.left = `${centerX}px`;
@@ -121,14 +186,13 @@ function createPopParticles(centerX, centerY, colorKey) {
   popLayer.appendChild(ring);
   setTimeout(() => ring.remove(), 500);
 
-  // Gotitas / chispas de explosión
   const count = 14;
   for (let i = 0; i < count; i++) {
     const droplet = document.createElement('div');
     droplet.className = 'pop-droplet';
     const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.35;
-    const distance = 65 + Math.random() * 55;
-    const size = 7 + Math.random() * 9;
+    const distance = 55 + Math.random() * 50;
+    const size = 6 + Math.random() * 8;
 
     droplet.style.left = `${centerX}px`;
     droplet.style.top = `${centerY}px`;
@@ -144,10 +208,10 @@ function createPopParticles(centerX, centerY, colorKey) {
 }
 
 function positionMiniPanel(bubble) {
-  const panelW = 290;
+  const panelW = 286;
   const panelH = 295;
-  const bubbleSize = 112;
-  const gap = 14;
+  const bubbleSize = currentBubblePx();
+  const gap = 12;
 
   let left = bubble.x + bubbleSize + gap;
   if (left + panelW > window.innerWidth - 16) {
@@ -155,7 +219,7 @@ function positionMiniPanel(bubble) {
   }
   left = Math.max(16, Math.min(left, window.innerWidth - panelW - 16));
 
-  let top = bubble.y - 20;
+  let top = bubble.y - 16;
   if (top + panelH > window.innerHeight - 16) {
     top = window.innerHeight - panelH - 16;
   }
@@ -181,6 +245,7 @@ function openMiniPanel(bubbleId) {
   const bubble = bubbles.find((b) => b.id === bubbleId);
   if (!bubble) return;
 
+  closeSettingsPanel();
   activeBubbleId = bubbleId;
   updatePanelUI(bubble);
   positionMiniPanel(bubble);
@@ -201,7 +266,24 @@ function closeMiniPanel() {
   miniPanel.classList.add('hidden');
   document.querySelectorAll('.bubble.active').forEach((el) => el.classList.remove('active'));
 
+  if (!hasOpenPopover() && window.bubbleAPI) {
+    window.bubbleAPI.setInteractiveLock(false);
+  }
+  syncHitRegions();
+}
+
+function openSettingsPanel() {
+  closeMiniPanel();
+  settingsPanel.classList.remove('hidden');
   if (window.bubbleAPI) {
+    window.bubbleAPI.setInteractiveLock(true);
+  }
+  syncHitRegions();
+}
+
+function closeSettingsPanel() {
+  settingsPanel.classList.add('hidden');
+  if (!hasOpenPopover() && window.bubbleAPI) {
     window.bubbleAPI.setInteractiveLock(false);
   }
   syncHitRegions();
@@ -271,7 +353,7 @@ function renderBubbles() {
   syncHitRegions();
 }
 
-// Eventos globales de arrastre
+// Arrastre libre
 window.addEventListener('mousemove', (e) => {
   if (!dragState) return;
   const dx = e.clientX - dragState.startMouseX;
@@ -305,7 +387,7 @@ window.addEventListener('mouseup', () => {
 
   if (moved) {
     persistBubbles();
-    if (!activeBubbleId && window.bubbleAPI) {
+    if (!hasOpenPopover() && window.bubbleAPI) {
       window.bubbleAPI.setInteractiveLock(false);
     }
     syncHitRegions();
@@ -351,19 +433,39 @@ trafficDots.forEach((dot) => {
 });
 
 panelClose.addEventListener('click', closeMiniPanel);
-
 panelFinish.addEventListener('click', () => {
-  if (activeBubbleId) {
-    popBubble(activeBubbleId);
-  }
+  if (activeBubbleId) popBubble(activeBubbleId);
 });
 
-// Crear nueva burbuja
+// Ajustes
+sizeButtons.forEach((btn) => {
+  btn.addEventListener('click', () => {
+    updateSettings({ bubbleSize: btn.dataset.size });
+  });
+});
+
+opacitySlider.addEventListener('input', () => {
+  const alpha = Number(opacitySlider.value) / 100;
+  updateSettings({ glassOpacity: alpha });
+});
+
+toggleOnTop.addEventListener('change', () => {
+  updateSettings({ alwaysOnTop: toggleOnTop.checked });
+});
+
+toggleAutostart.addEventListener('change', () => {
+  updateSettings({ openAtLogin: toggleAutostart.checked });
+});
+
+settingsClose.addEventListener('click', closeSettingsPanel);
+
+// Controles del dock
 btnAdd.addEventListener('click', () => {
-  const offset = (bubbles.length * 28) % 180;
+  const size = currentBubblePx();
+  const offset = (bubbles.length * 24) % 160;
   const pos = clampPosition(
-    Math.round(window.innerWidth / 2 - 56 + offset - 60),
-    Math.round(window.innerHeight / 2 - 56 + offset - 60)
+    Math.round(window.innerWidth / 2 - size / 2 + offset - 50),
+    Math.round(window.innerHeight / 2 - size / 2 + offset - 50)
   );
 
   const newBubble = {
@@ -383,23 +485,42 @@ btnAdd.addEventListener('click', () => {
   panelTitle.select();
 });
 
-btnQuit.addEventListener('click', () => {
-  if (window.bubbleAPI) {
-    window.bubbleAPI.quitApp();
+btnLayer.addEventListener('click', () => {
+  updateSettings({ alwaysOnTop: !settings.alwaysOnTop });
+});
+
+btnSettings.addEventListener('click', () => {
+  if (settingsPanel.classList.contains('hidden')) {
+    openSettingsPanel();
+  } else {
+    closeSettingsPanel();
   }
 });
 
-// Cerrar minipestaña con Escape
+btnQuit.addEventListener('click', () => {
+  if (window.bubbleAPI) window.bubbleAPI.quitApp();
+});
+
 window.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && activeBubbleId) {
-    closeMiniPanel();
+  if (e.key === 'Escape') {
+    if (activeBubbleId) closeMiniPanel();
+    if (!settingsPanel.classList.contains('hidden')) closeSettingsPanel();
   }
 });
 
 window.addEventListener('resize', syncHitRegions);
 
-// Inicializar
 async function init() {
+  if (window.bubbleAPI) {
+    const loadedSettings = await window.bubbleAPI.loadSettings();
+    if (loadedSettings) settings = { ...settings, ...loadedSettings };
+    window.bubbleAPI.onSettingsChanged((next) => {
+      settings = { ...settings, ...next };
+      applySettingsToUI();
+    });
+  }
+  applySettingsToUI();
+
   const saved = window.bubbleAPI ? await window.bubbleAPI.loadBubbles() : null;
   if (saved && saved.length > 0) {
     bubbles = saved;
